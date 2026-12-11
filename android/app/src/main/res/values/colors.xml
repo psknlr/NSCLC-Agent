@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page background and accent of web/assets/app.css, light and dark. -->
+    <color name="page_bg_light">#F6F7FB</color>
+    <color name="page_bg_dark">#0B1020</color>
+    <color name="window_bg">@color/page_bg_light</color>
+    <color name="accent">#0B7F8A</color>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_bg">@color/page_bg_dark</color>
+    <color name="accent">#34D0C0</color>
+</resources>

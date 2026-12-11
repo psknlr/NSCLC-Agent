@@ -1,0 +1,16 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+captures/
+local.properties
+
+# Pyodide download cache (prepare_web.py)
+.cache/
+
+# Signing secrets: never commit
+keystore.properties
+*.jks
+*.keystore
