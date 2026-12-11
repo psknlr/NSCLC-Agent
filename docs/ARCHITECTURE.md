@@ -619,4 +619,4 @@ failed-closed run stays failed closed.
   101/101) and a held-out test split frozen by SHA-256 before any fix and
   run only to report (`eval/golden/redteam/RESULTS.md`: 37 → 93/101).
 
-All 1,018 tests run fully offline (including the adversarial-review regression suite in test_hardening.py).
+All 1,024 tests run fully offline (including the adversarial-review regression suite in test_hardening.py).

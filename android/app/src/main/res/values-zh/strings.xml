@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saved">已保存</string>
+    <string name="save_failed">无法保存文件</string>
+    <string name="copy_failed">复制失败</string>
+    <string name="no_app_for_link">没有可以打开此链接的应用</string>
+    <string name="no_file_picker">没有可用的文件选择器</string>
+    <string name="renderer_gone">页面意外停止，请重新打开应用。</string>
+</resources>

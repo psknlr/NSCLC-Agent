@@ -73,6 +73,11 @@ function append(el, children) {
 function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
 const $ = (sel, root = document) => root.querySelector(sel);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+/* The Android app (android/) runs this page in a WebView and injects
+   window.NSCLCAndroid: saveFile (a WebView cannot download blob: links),
+   copyText, setTheme (system bars). In a browser it is absent and the
+   web APIs below are used unchanged. */
+const Host = window.NSCLCAndroid || null;
 
 const ICONS = {
   logo: '<path d="M12 3v7"/><path d="M12 10c-1.5 2-3 2.5-5 2.5"/><path d="M12 10c1.5 2 3 2.5 5 2.5"/><path d="M7 6.5C4.5 7.5 3 11 3 15c0 3 1.5 5 4 5 2 0 3.5-1.5 3.5-4V11"/><path d="M17 6.5c2.5 1 4 4.5 4 8.5 0 3-1.5 5-4 5-2 0-3.5-1.5-3.5-4V11"/>',
@@ -133,7 +138,9 @@ function toast(text, bad) {
 }
 function jsonBlock(value) { return h("pre", { class: "json" }, JSON.stringify(value, null, 2)); }
 function downloadJSON(name, value) {
-  const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
+  const text = JSON.stringify(value, null, 2);
+  if (Host) { Host.saveFile(name, "application/json", text); return; }
+  const blob = new Blob([text], { type: "application/json" });
   const a = h("a", { href: URL.createObjectURL(blob), download: name });
   document.body.appendChild(a); a.click(); a.remove();
 }
@@ -369,7 +376,9 @@ const Boot = {
     setTimeout(() => $("#boot").classList.add("hide"), 150);
   },
   fatal(error) {
-    $("#boot-note").textContent = `运行时加载失败：${error}。请检查网络（需访问 cdn.jsdelivr.net）后刷新。`;
+    $("#boot-note").textContent = Host
+      ? `运行时加载失败：${error}。请将 Android System WebView 更新到最新版本后重新打开应用。`
+      : `运行时加载失败：${error}。请检查网络（需访问 cdn.jsdelivr.net）后刷新。`;
     $("#boot-note").style.color = "var(--bad)";
   },
 };
@@ -2141,6 +2150,8 @@ const Workspace = {
 };
 
 function copyText(text) {
+  // Android 13+ confirms a copy itself; copyText() returns true there.
+  if (Host) { if (!Host.copyText(text)) toast("已复制"); return; }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast("已复制"), () => toast("复制失败", true));
   else toast("当前浏览器不支持复制", true);
 }
@@ -2718,7 +2729,10 @@ function initTheme() {
   if (saved) document.documentElement.dataset.theme = saved;
   const btn = $("#theme-btn");
   const isDark = () => document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-  const paint = () => { clear(btn).appendChild(icon(isDark() ? "sun" : "moon")); };
+  const paint = () => {
+    clear(btn).appendChild(icon(isDark() ? "sun" : "moon"));
+    if (Host) Host.setTheme(isDark() ? "dark" : "light");
+  };
   btn.addEventListener("click", () => {
     document.documentElement.dataset.theme = isDark() ? "light" : "dark";
     try { localStorage.setItem("nsclc-theme", document.documentElement.dataset.theme); } catch (_) { /* ignore */ }
@@ -2729,6 +2743,18 @@ function initTheme() {
 
 /* ================================================================ start */
 
+// The app bundles the runtime: nothing is downloaded at first launch.
+if (Host) $("#boot-note").textContent = "运行时已内置于应用，无需联网即可启动。病例数据只在本机处理。";
+/* Android back gesture: the app calls this first and goes back in history
+   (or leaves) only when it returns false — nothing was open to close. */
+window.nsclcBack = () => {
+  const palette = $(".palette:not([hidden])");
+  if (palette) { palette.hidden = true; return true; }
+  const backdrop = $("#drawer-host.open .drawer-backdrop");
+  if (backdrop) { backdrop.click(); return true; }
+  if ($("#shell").classList.contains("rail-open")) { $("#shell").classList.remove("rail-open"); return true; }
+  return false;
+};
 initTheme();
 $("#new-case").addEventListener("click", () => {
   Workspace.reset();

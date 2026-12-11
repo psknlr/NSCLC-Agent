@@ -6,11 +6,15 @@
  * makes use synchronous XHR from THIS worker (allowed in workers), straight
  * to the provider the visitor configured — keys never leave this worker
  * except toward that provider.
+ *
+ * The runtime comes from the jsDelivr CDN, unless build.json names a
+ * `pyodide_base`: a packaged build (the Android app, android/prepare_web.py)
+ * ships this exact Pyodide release beside the page and never touches the CDN.
  */
 "use strict";
 
-const PYODIDE_VERSION = "0.27.7";
-const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const PYODIDE_VERSION = "0.27.7";  // android/prepare_web.py bundles this release
+const PYODIDE_CDN = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 
 let api = null;
 let pyodide = null;
@@ -28,11 +32,14 @@ function progress(stage, detail) {
 async function boot() {
   try {
     progress("runtime", "加载 WebAssembly Python 运行时");
-    importScripts(`${PYODIDE_BASE}pyodide.js`);
-    pyodide = await self.loadPyodide({ indexURL: PYODIDE_BASE });
+    const build = await (await fetch("build.json", { cache: "no-store" })).json();
+    const base = build.pyodide_base
+      ? new URL(build.pyodide_base, self.location.href).href
+      : PYODIDE_CDN;
+    importScripts(`${base}pyodide.js`);
+    pyodide = await self.loadPyodide({ indexURL: base });
 
     progress("package", "加载智能体代码包");
-    const build = await (await fetch("build.json", { cache: "no-store" })).json();
     const response = await fetch(`nsclc_agent.zip?v=${encodeURIComponent(build.hash)}`);
     if (!response.ok) throw new Error(`package download failed (${response.status})`);
     pyodide.unpackArchive(await response.arrayBuffer(), "zip", { extractDir: "/app" });

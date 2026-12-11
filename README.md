@@ -72,6 +72,22 @@
 Source 选 "GitHub Actions"**。它取代了 Jekyll 渲染 README 的工作流——两个工作流
 同时发布到同一站点会互相覆盖。
 
+## 📱 Android 应用
+
+[`android/`](android/README.md) 把网页端打包成 Android 应用（Android 8.0+）：同一套界面、
+同一份 Python 代码，**Pyodide 运行时内置在 APK 里**，首次打开也无需联网。病例记录只保存在
+手机上（已关闭系统备份与换机迁移）；导出走系统的"保存到"对话框；返回手势先关闭命令面板、
+抽屉与会诊记录栏。接入模型时请求从手机直接发往服务商，Azure 需在 CORS 中放行
+`https://appassets.androidplatform.net`。
+
+```bash
+cd android && ./gradlew assembleRelease bundleRelease   # JDK 17+、Android SDK 36、Python 3.10+
+```
+
+签名（`keystore.properties` 或环境变量）、CI（`.github/workflows/android.yml`，用仓库
+Secrets 签名并上传 APK/AAB）与测试见 [android/README.md](android/README.md)。与网页端一样
+仅供研究与教学，不得用于真实患者。
+
 ---
 
 ## 架构
@@ -1043,16 +1059,17 @@ nsclc_agent/
   eval/run_eval.py 错误分类学评测 · eval/adjudication.py 双医师裁定台账
   eval/redteam.py 红队基准(dev/held-out，test 冻结并校验 SHA-256)
   schemas.py · skills.py · case.py · cli.py
-tests/         1,018 个用例，全离线  eval/       70 例金标准 + 202 个红队探针
+tests/         1,024 个用例，全离线  eval/       70 例金标准 + 202 个红队探针
 docs/ARCHITECTURE.md                 examples/   病例样例
 paper/       论文图表：analysis.py → make_figures.py / make_tables.py / qc.py
+android/     Android 应用：WebView 外壳 + 内置 Pyodide（prepare_web.py 打包网页端）
 ```
 
 ## 测试与评测
 
 ```bash
 pip install pytest
-python -m pytest -q            # 1018 passed，全离线
+python -m pytest -q            # 1024 passed，全离线
 python -m nsclc_agent selftest # 分期引擎 47/47
 python -m nsclc_agent eval     # 金标准 70/70：分期40/40 路由11/11 方案35/35
                                # 安全42/42 · unsafe_release_rate 0/35 · 分类学全零
@@ -1107,7 +1124,7 @@ CNS 分层（v0.4.0）是教学规模的策略分层——SRS/WBRT 选择、分�
 成绩偏乐观，且已用于两类修复），智能体通道只用脚本化模型，不能说明真实模型的出错率；
 注入筛查是关键词与句式规则，换一种没见过的写法仍可能漏报（外部文本始终标为不可信，
 但提醒医生依赖筛查命中）；润色守卫按词表与数值比对，同义改写可能被保守地弃用，
-词表之外的新内容只受长度上限约束；网页端（v0.8.0）的实连检索（PubMed/CT.gov/openFDA）、记录/重放日志与 LiteLLM 只在命令行可用，Azure 在浏览器内需服务端开启 CORS，运行时从 jsDelivr CDN 加载（首次约 10 MB，信任该 CDN 的完整性），线上的 Poe/MiniMax 真实补全需要访问者自己的密钥——本仓库的验证覆盖目录、鉴权错误、跨域与带内错误，不含付费补全本身。**本项目不能对外宣称为临床可用系统。**
+词表之外的新内容只受长度上限约束；网页端（v0.8.0）的实连检索（PubMed/CT.gov/openFDA）、记录/重放日志与 LiteLLM 只在命令行可用，Azure 在浏览器内需服务端开启 CORS，运行时从 jsDelivr CDN 加载（首次约 10 MB，信任该 CDN 的完整性），线上的 Poe/MiniMax 真实补全需要访问者自己的密钥——本仓库的验证覆盖目录、鉴权错误、跨域与带内错误，不含付费补全本身。Android 应用（`android/`）只在单元测试、lint、签名校验与无头 Chromium（手机视口、断网）中验证过，尚未在真机或模拟器上运行；APK 内置的 Pyodide 取自 npm 包（sha512 钉版）。**本项目不能对外宣称为临床可用系统。**
 
 ## License
 
